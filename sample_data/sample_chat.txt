@@ -1,0 +1,6 @@
+12/25/26, 10:30 AM - Customer: Hi, I want to know which gemstone is suitable for me.
+12/25/26, 10:31 AM - Consultant: Sure, can you tell me your date of birth?
+12/25/26, 10:32 AM - Customer: 15 August 1998.
+12/25/26, 10:34 AM - Consultant: We can review your details and suggest options.
+12/25/26, 10:35 AM - Customer: What is the price and how long will it take?
+12/25/26, 10:36 AM - Consultant: I will share the details shortly.

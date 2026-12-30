@@ -1,0 +1,14 @@
+[project]
+name = "whatsapp-chat-analyser"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "groq>=1.7.0",
+    "opencv-python>=5.1.0.95",
+    "pandas>=3.1.2",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "pytesseract>=0.3.13",
+    "python-dotenv>=1.2.5",
+    "streamlit>=1.69.0",
+]
