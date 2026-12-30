@@ -1,10 +1,11 @@
-
 import os
 import json
 
 from dotenv import load_dotenv
 from groq import Groq
 from pydantic import BaseModel, Field
+
+from src.report import ensure_complete_criteria, validate_report_evidence
 
 load_dotenv()
 
@@ -287,6 +288,6 @@ IMPORTANT:
             result.get(field, [])
         )
 
-    report = ConversationReport(**result)
+    report = ConversationReport(**ensure_complete_criteria(result))
 
-    return report.model_dump()
+    return validate_report_evidence(report.model_dump(), transcript)

@@ -1,4 +1,3 @@
-
 RUBRIC = {
     "Requirement Understanding": 20,
     "Communication Clarity and Accuracy": 20,
@@ -28,7 +27,7 @@ def calculate_score(criteria):
             continue
 
         # Skip invalid scores
-        if not isinstance(score, (int, float)):
+        if not isinstance(score, (int, float)) or isinstance(score, bool):
             continue
 
         if score < 1 or score > 5:

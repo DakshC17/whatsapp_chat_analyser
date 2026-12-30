@@ -1,6 +1,7 @@
 import sys
 from pathlib import Path
 import json
+import os
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -9,9 +10,10 @@ import streamlit as st
 import pandas as pd
 
 from src.parser import parse_whatsapp_chat, messages_to_dataframe
-from src.ocr import extract_text_from_image
+from src.ocr import extract_text_with_metadata
 from src.analyzer import analyse_conversation
-from src.scoring import calculate_score
+from src.scoring import calculate_score, RUBRIC
+from src.report import RUBRIC_SCALE
 
 
 # -----------------------------
@@ -30,6 +32,28 @@ st.caption(
     "AI-powered customer conversation analysis, quality assessment "
     "and actionable management insights."
 )
+
+st.divider()
+
+
+# -----------------------------
+# AI CONFIGURATION
+# -----------------------------
+
+with st.sidebar:
+    st.subheader("AI Configuration")
+    configured_key = os.getenv("GROQ_API_KEY", "")
+
+    if configured_key:
+        st.success("Groq API key configured")
+    else:
+        groq_key = st.text_input(
+            "Groq API key",
+            type="password",
+            help="The key is used only for this session and is not stored in the project.",
+        )
+        if groq_key:
+            os.environ["GROQ_API_KEY"] = groq_key
 
 st.divider()
 
@@ -73,8 +97,12 @@ if txt_file:
 if screenshots:
 
     st.subheader("Screenshot OCR")
+    st.caption(
+        "Screenshots are combined in upload order. If chronology matters, "
+        "review the screenshot labels and extracted transcript order before analysis."
+    )
 
-    for screenshot in screenshots:
+    for screenshot_index, screenshot in enumerate(screenshots, start=1):
 
         with st.expander(
             f"OCR: {screenshot.name}",
@@ -82,20 +110,37 @@ if screenshots:
         ):
 
             try:
-                extracted_text = extract_text_from_image(screenshot)
+                ocr_result = extract_text_with_metadata(screenshot)
+                extracted_text = ocr_result["text"]
+
+                confidence = ocr_result["average_confidence"]
+                uncertain_words = ocr_result["uncertain_words"]
+
+                if confidence is not None:
+                    st.caption(f"OCR average confidence: {confidence}%")
+                if uncertain_words:
+                    st.warning(
+                        "Low-confidence words: " + ", ".join(uncertain_words[:20])
+                        + ". Review speaker attribution and unclear text carefully."
+                    )
 
                 st.text_area(
                     "Extracted Text",
                     value=extracted_text,
                     height=200,
-                    key=f"ocr_{screenshot.name}",
+                    key=f"ocr_{screenshot_index}_{screenshot.name}",
                 )
 
-                if extracted_text:
+                corrected_text = st.session_state.get(
+                    f"ocr_{screenshot_index}_{screenshot.name}",
+                    extracted_text,
+                )
+
+                if corrected_text:
 
                     transcript_parts.append(
                         f"\n[SCREENSHOT: {screenshot.name}]\n"
-                        f"{extracted_text}"
+                        f"{corrected_text}"
                     )
 
             except Exception as error:
@@ -217,8 +262,6 @@ if "analysis_report" in st.session_state:
     # MANAGEMENT OVERVIEW
     # -----------------------------
 
-    st.subheader("Management Overview")
-
     criteria = report.get("criteria", [])
 
     score, coverage = calculate_score(criteria)
@@ -247,7 +290,7 @@ if "analysis_report" in st.session_state:
     # MANAGEMENT METRICS
     # -----------------------------
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4, col5 = st.columns(5)
 
     col1.metric(
         "Quality Score",
@@ -255,19 +298,30 @@ if "analysis_report" in st.session_state:
     )
 
     col2.metric(
+        "Assessment Coverage",
+        f"{coverage}%",
+    )
+
+    col3.metric(
         "Unanswered Questions",
         len(unanswered),
     )
 
-    col3.metric(
+    col4.metric(
         "Communication Gaps",
         len(gaps),
     )
 
-    col4.metric(
+    col5.metric(
         "Potential Risks",
         len(risks),
     )
+
+    if coverage < 70:
+        st.warning(
+            f"This report has only {coverage}% assessment coverage. "
+            "Treat the weighted score as preliminary until more transcript evidence is available."
+        )
 
 
     # -----------------------------
@@ -387,11 +441,25 @@ if "analysis_report" in st.session_state:
     st.divider()
     st.subheader("Conversation Quality Assessment")
 
+    with st.expander("View 1–5 Scoring Scale", expanded=False):
+        for score_value in range(1, 6):
+            st.markdown(
+                f"**{score_value} — {RUBRIC_SCALE[score_value]}**"
+            )
+
+        st.caption(
+            "Not Observable means there is insufficient transcript evidence; "
+            "it is excluded from the weighted score and is not a poor rating."
+        )
+
     criteria = report.get("criteria", [])
 
     if criteria:
 
         criteria_df = pd.DataFrame(criteria)
+        criteria_df["weight"] = criteria_df["name"].map(
+            lambda name: f"{RUBRIC.get(name, 0)}%"
+        )
 
         # Show missing scores clearly as Not Observable
 
@@ -508,10 +576,19 @@ if "analysis_report" in st.session_state:
 
     st.divider()
 
+    score, coverage = calculate_score(report.get("criteria", []))
+    download_payload = {
+        **report,
+        "weighted_quality_score": score,
+        "assessment_coverage_percent": coverage,
+        "rubric_weights_percent": RUBRIC,
+        "rubric_scale": RUBRIC_SCALE,
+    }
+
     st.download_button(
         "⬇️ Download AI Report (JSON)",
         data=json.dumps(
-            report,
+            download_payload,
             indent=2,
             ensure_ascii=False,
         ),
