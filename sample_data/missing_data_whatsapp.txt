@@ -1,0 +1,11 @@
+WhatsApp Conversation — Missing Data / Insufficient Context Test
+
+[12/29/26, 10:14:02 AM] Customer: Hi, I wanted to know more about your service.
+[12/29/26, 10:14:18 AM] Team Member: Hello! Thanks for reaching out.
+[12/29/26, 10:15:03 AM] Customer: Can you explain how it works?
+[12/29/26, 10:15:41 AM] Team Member: Sure, I can help with that.
+[12/29/26, 10:16:10 AM] Customer: Is it suitable for my requirements?
+[12/29/26, 10:16:35 AM] Team Member: It may be. Could you share a little more about what you're looking for?
+[12/29/26, 10:17:20 AM] Customer: I will share the details later.
+[12/29/26, 10:17:42 AM] Team Member: No problem. Feel free to message whenever you're ready.
+[12/29/26, 10:18:05 AM] Customer: Okay, thanks.

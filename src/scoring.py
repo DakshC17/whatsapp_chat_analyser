@@ -14,13 +14,25 @@ def calculate_score(criteria):
     observed_weight = 0
 
     for criterion in criteria:
-        name = criterion["name"]
+
+        name = criterion.get("name")
 
         if name not in RUBRIC:
             continue
 
         weight = RUBRIC[name]
-        score = criterion["score"]
+        score = criterion.get("score")
+
+        # Skip criteria that cannot be assessed
+        if score is None:
+            continue
+
+        # Skip invalid scores
+        if not isinstance(score, (int, float)):
+            continue
+
+        if score < 1 or score > 5:
+            continue
 
         weighted_score += score * weight
         observed_weight += weight
@@ -30,4 +42,10 @@ def calculate_score(criteria):
 
     final_score = weighted_score / observed_weight
 
-    return round(final_score, 2), observed_weight
+    # Coverage is percentage of rubric weight assessed
+    coverage = round(
+        (observed_weight / sum(RUBRIC.values())) * 100,
+        2,
+    )
+
+    return round(final_score, 2), coverage
